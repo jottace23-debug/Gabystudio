@@ -1230,79 +1230,65 @@ async function cargarDisponibilidad(){
         }
 
 
-        /* =========================
-           UN SOLO CUPO
-        ========================= */
+/* =========================
+   TRES CUPOS
+========================= */
 
-        const ocupado =
-          reservas.some(
-            reserva => {
+const cuposOcupados = new Set();
 
-              const estado =
-                String(
-                  reserva.estado || ""
-                ).toLowerCase();
+reservas.forEach(reserva => {
 
+  const estado =
+    String(reserva.estado || "").toLowerCase();
 
-              /* Ignorar canceladas */
+  if(
+    estado === "cancelada" ||
+    estado === "cancelado" ||
+    estado === "cancelled"
+  ){
+    return;
+  }
 
-              if(
-                estado === "cancelada" ||
-                estado === "cancelado" ||
-                estado === "cancelled"
-              ){
+  if(!reserva.hora){
+    return;
+  }
 
-                return false;
+  const horaReserva =
+    reserva.hora.toString().substring(0,5);
 
-              }
+  const inicioReserva =
+    horaAMinutos(horaReserva);
 
+  const duracionReserva =
+    obtenerDuracion(reserva.servicio);
 
-              if(!reserva.hora){
-                return false;
-              }
+  const finReserva =
+    inicioReserva + duracionReserva;
 
+  const seCruzan =
+    inicioNueva < finReserva &&
+    finNueva > inicioReserva;
 
-              const horaReserva =
-                reserva.hora
-                  .toString()
-                  .substring(0,5);
+  if(seCruzan){
 
+    const cupo = Number(reserva.cupo || 1);
 
-              const inicioReserva =
-                horaAMinutos(
-                  horaReserva
-                );
+    if(cupo >= 1 && cupo <= 3){
+      cuposOcupados.add(cupo);
+    }
 
+  }
 
-              const duracionReserva =
-                obtenerDuracion(
-                  reserva.servicio
-                );
+});
 
+if(cuposOcupados.size >= 3){
 
-              const finReserva =
-                inicioReserva +
-                duracionReserva;
+  option.disabled = true;
 
+  option.textContent +=
+    " — NO DISPONIBLE";
 
-              return (
-                inicioNueva < finReserva &&
-                finNueva > inicioReserva
-              );
-
-            }
-          );
-
-
-        if(ocupado){
-
-          option.disabled =
-            true;
-
-          option.textContent +=
-            " — NO DISPONIBLE";
-
-        }
+}
 
       });
 
