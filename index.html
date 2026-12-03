@@ -1528,73 +1528,78 @@ form.addEventListener(
          COMPROBAR QUE SIGA LIBRE
       ========================= */
 
-      const horarioOcupado =
-        reservasExistentes.some(
-          reservaExistente => {
+      let cupoLibre = null;
 
-            const estado =
-              String(
-                reservaExistente.estado || ""
-              ).toLowerCase();
+for(let cupo = 1; cupo <= 3; cupo++){
 
+  const cupoOcupado =
+    reservasExistentes.some(
+      reservaExistente => {
 
-            if(
-              estado === "cancelada" ||
-              estado === "cancelado" ||
-              estado === "cancelled"
-            ){
+        const estado =
+          String(
+            reservaExistente.estado || ""
+          ).toLowerCase();
 
-              return false;
+        if(
+          estado === "cancelada" ||
+          estado === "cancelado" ||
+          estado === "cancelled"
+        ){
+          return false;
+        }
 
-            }
+        if(!reservaExistente.hora){
+          return false;
+        }
 
+        const cupoExistente =
+          Number(reservaExistente.cupo || 1);
 
-            if(
-              !reservaExistente.hora
-            ){
+        if(cupoExistente !== cupo){
+          return false;
+        }
 
-              return false;
+        const horaExistente =
+          reservaExistente.hora
+            .toString()
+            .substring(0,5);
 
-            }
+        const duracionExistente =
+          obtenerDuracion(
+            reservaExistente.servicio
+          );
 
-
-            const horaExistente =
-              reservaExistente.hora
-                .toString()
-                .substring(0,5);
-
-
-            const duracionExistente =
-              obtenerDuracion(
-                reservaExistente.servicio
-              );
-
-
-            return horariosSeCruzan(
-
-              reserva.hora,
-
-              duracionNueva,
-
-              horaExistente,
-
-              duracionExistente
-
-            );
-
-          }
+        return horariosSeCruzan(
+          reserva.hora,
+          duracionNueva,
+          horaExistente,
+          duracionExistente
         );
 
+      }
+    );
 
-      if(horarioOcupado){
+  if(!cupoOcupado){
+    cupoLibre = cupo;
+    break;
+  }
 
-        alert(
-          "Ese horario acaba de ser ocupado. Por favor selecciona otra hora."
-        );
+}
 
-        await cargarDisponibilidad();
+if(cupoLibre === null){
 
-        return;
+  alert(
+    "Ese horario ya tiene los tres cupos ocupados. Por favor selecciona otra hora."
+  );
+
+  await cargarDisponibilidad();
+
+  return;
+
+}
+
+reserva.cupo = cupoLibre;
 
       }
 
