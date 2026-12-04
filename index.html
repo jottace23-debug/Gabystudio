@@ -1230,65 +1230,79 @@ async function cargarDisponibilidad(){
         }
 
 
-/* =========================
-   TRES CUPOS
-========================= */
+        /* =========================
+           UN SOLO CUPO
+        ========================= */
 
-const cuposOcupados = new Set();
+        const ocupado =
+          reservas.some(
+            reserva => {
 
-reservas.forEach(reserva => {
+              const estado =
+                String(
+                  reserva.estado || ""
+                ).toLowerCase();
 
-  const estado =
-    String(reserva.estado || "").toLowerCase();
 
-  if(
-    estado === "cancelada" ||
-    estado === "cancelado" ||
-    estado === "cancelled"
-  ){
-    return;
-  }
+              /* Ignorar canceladas */
 
-  if(!reserva.hora){
-    return;
-  }
+              if(
+                estado === "cancelada" ||
+                estado === "cancelado" ||
+                estado === "cancelled"
+              ){
 
-  const horaReserva =
-    reserva.hora.toString().substring(0,5);
+                return false;
 
-  const inicioReserva =
-    horaAMinutos(horaReserva);
+              }
 
-  const duracionReserva =
-    obtenerDuracion(reserva.servicio);
 
-  const finReserva =
-    inicioReserva + duracionReserva;
+              if(!reserva.hora){
+                return false;
+              }
 
-  const seCruzan =
-    inicioNueva < finReserva &&
-    finNueva > inicioReserva;
 
-  if(seCruzan){
+              const horaReserva =
+                reserva.hora
+                  .toString()
+                  .substring(0,5);
 
-    const cupo = Number(reserva.cupo || 1);
 
-    if(cupo >= 1 && cupo <= 3){
-      cuposOcupados.add(cupo);
-    }
+              const inicioReserva =
+                horaAMinutos(
+                  horaReserva
+                );
 
-  }
 
-});
+              const duracionReserva =
+                obtenerDuracion(
+                  reserva.servicio
+                );
 
-if(cuposOcupados.size >= 3){
 
-  option.disabled = true;
+              const finReserva =
+                inicioReserva +
+                duracionReserva;
 
-  option.textContent +=
-    " — NO DISPONIBLE";
 
-}
+              return (
+                inicioNueva < finReserva &&
+                finNueva > inicioReserva
+              );
+
+            }
+          );
+
+
+        if(ocupado){
+
+          option.disabled =
+            true;
+
+          option.textContent +=
+            " — NO DISPONIBLE";
+
+        }
 
       });
 
@@ -1528,78 +1542,73 @@ form.addEventListener(
          COMPROBAR QUE SIGA LIBRE
       ========================= */
 
-      let cupoLibre = null;
+      const horarioOcupado =
+        reservasExistentes.some(
+          reservaExistente => {
 
-for(let cupo = 1; cupo <= 3; cupo++){
+            const estado =
+              String(
+                reservaExistente.estado || ""
+              ).toLowerCase();
 
-  const cupoOcupado =
-    reservasExistentes.some(
-      reservaExistente => {
 
-        const estado =
-          String(
-            reservaExistente.estado || ""
-          ).toLowerCase();
+            if(
+              estado === "cancelada" ||
+              estado === "cancelado" ||
+              estado === "cancelled"
+            ){
 
-        if(
-          estado === "cancelada" ||
-          estado === "cancelado" ||
-          estado === "cancelled"
-        ){
-          return false;
-        }
+              return false;
 
-        if(!reservaExistente.hora){
-          return false;
-        }
+            }
 
-        const cupoExistente =
-          Number(reservaExistente.cupo || 1);
 
-        if(cupoExistente !== cupo){
-          return false;
-        }
+            if(
+              !reservaExistente.hora
+            ){
 
-        const horaExistente =
-          reservaExistente.hora
-            .toString()
-            .substring(0,5);
+              return false;
 
-        const duracionExistente =
-          obtenerDuracion(
-            reservaExistente.servicio
-          );
+            }
 
-        return horariosSeCruzan(
-          reserva.hora,
-          duracionNueva,
-          horaExistente,
-          duracionExistente
+
+            const horaExistente =
+              reservaExistente.hora
+                .toString()
+                .substring(0,5);
+
+
+            const duracionExistente =
+              obtenerDuracion(
+                reservaExistente.servicio
+              );
+
+
+            return horariosSeCruzan(
+
+              reserva.hora,
+
+              duracionNueva,
+
+              horaExistente,
+
+              duracionExistente
+
+            );
+
+          }
         );
 
-      }
-    );
 
-  if(!cupoOcupado){
-    cupoLibre = cupo;
-    break;
-  }
+      if(horarioOcupado){
 
-}
+        alert(
+          "Ese horario acaba de ser ocupado. Por favor selecciona otra hora."
+        );
 
-if(cupoLibre === null){
+        await cargarDisponibilidad();
 
-  alert(
-    "Ese horario ya tiene los tres cupos ocupados. Por favor selecciona otra hora."
-  );
-
-  await cargarDisponibilidad();
-
-  return;
-
-}
-
-reserva.cupo = cupoLibre;
+        return;
 
       }
 
