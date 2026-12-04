@@ -1338,7 +1338,13 @@ date.addEventListener(
       );
 
 
-    if(d.getDay() === 0){
+    if(
+  d.getDay() === 0 &&
+  !(
+    d.getFullYear() === 2026 &&
+    d.getMonth() === 11
+  )
+){
 
       date.setCustomValidity(
         "GabyStudio no atiende los domingos. Elige otro día."
